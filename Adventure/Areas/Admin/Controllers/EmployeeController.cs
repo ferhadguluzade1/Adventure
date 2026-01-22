@@ -20,11 +20,10 @@ namespace Adventure.Areas.Admin.Controllers
             _context = context;
             _env = env;
         }
-        public async Task< IActionResult> Index()
+        public IActionResult Index()
         {
-            var employees = await _context.Employees.Include(e => e.Category).ToListAsync();
-
-            return View(employees);
+            var employee = _context.Employees.Include(x=>x.Category).ToList();
+            return View(employee);
         }
         public IActionResult Create()
         {
@@ -35,71 +34,138 @@ namespace Adventure.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(CreateEmployeeVM vm)
         {
+            ViewBag.Categories = _context.Categories.ToList();
+            
             if (!ModelState.IsValid)
             {
+                ViewBag.Categories = _context.Categories.ToList();
                 return View(vm);
+            }
+
+            if (vm == null)
+            {
+                ModelState.AddModelError("","");
+                return View();
+            }
+
+            if (vm.File != null)
+            {
+                if (!vm.File.ContentType.Contains("image/"))
+                {
+                    ModelState.AddModelError("", "Please choose file which content type is image");
+                    return View();
+                }
+                if (vm.File.Length >= 2 * 1024 * 1024)
+                {
+                    ModelState.AddModelError("", "Please choose maximum 2mb file");
+                    return View();
+                }
             }
 
             string image = await vm.File.SaveImage(_env, "Upload/Employee");
 
+            Category category = await _context.Categories.FirstOrDefaultAsync(x => x.Id == vm.CategoryId);
             Employee employee = new()
             {
                 Name = vm.Name,
-                ImgPath=image,
-                CategoryId=vm.CategoryId
+                ImgPath = image,/*
+                CategoryId = vm.CategoryId,*/
+                Category = category
             };
 
-            _context.Employees.Add(employee);
-            await _context.SaveChangesAsync();
+            await _context.Employees.AddAsync(employee);
+            await  _context.SaveChangesAsync();
             return RedirectToAction("Index");
         }
 
         public async Task<IActionResult> Update(int id)
         {
-            var employee = await _context.Employees.FindAsync(id);
-            if (employee == null) return NotFound();
+            Employee employee = _context.Employees.FirstOrDefault(x=>x.Id==id);
+            
             UpdateEmployeeVM vm = new()
             {
                 Id = employee.Id,
                 Name = employee.Name,
-                ImgPath = employee.ImgPath,
-                CategoryId = employee.CategoryId
+                ImgPath = employee.ImgPath,/*
+                CategoryId = employee.CategoryId*/
             };
-            ViewBag.Categories = _context.Categories.ToList();
+           
             return View(vm);
         }
 
         [HttpPost]
         public async Task<IActionResult> Update(UpdateEmployeeVM vm)
         {
+            ViewBag.Categories = _context.Categories.ToList();
+
             if (!ModelState.IsValid)
             {
+                ViewBag.Categories = _context.Categories.ToList();
                 return View(vm);
             }
-            var employee = await _context.Employees.FindAsync(vm.Id);
-            if (employee == null) return NotFound();
 
-            employee.Name = vm.Name;
-            employee.CategoryId = vm.CategoryId;
+            if (vm == null)
+            {
+                ModelState.AddModelError("", "");
+                return View();
+            }
 
             if (vm.File != null)
             {
-                employee.ImgPath = await vm.File.SaveImage(_env, "Upload/Employee");
+                if (!vm.File.ContentType.Contains("image/"))
+                {
+                    ModelState.AddModelError("", "Please choose file which content type is image");
+                    return View();
+                }
+                if (vm.File.Length >= 2 * 1024 * 1024)
+                {
+                    ModelState.AddModelError("", "Please choose maximum 2mb file");
+                    return View();
+                }
+            }
 
+            Employee existEmployee = await _context.Employees.FirstOrDefaultAsync(e => e.Id == vm.Id);
+            Category category = await _context.Categories.FirstOrDefaultAsync(x => x.Id == vm.CategoryId);
+
+            if (existEmployee == null)
+            {
+                ModelState.AddModelError("", "There is not employee like that id");
+                return View();
 
             }
-            return RedirectToAction(nameof(Index));
+
+          
+            
+            existEmployee.Name = vm.Name;/*
+            existEmployee.CategoryId = vm.CategoryId;*/
+            existEmployee.Category = category;
+            existEmployee.ImgPath = vm.ImgPath;
+            if (vm.File != null)
+            {
+                var image = await vm.File.SaveImage(_env, "Upload/Employee");
+                existEmployee.ImgPath = image;
+
+            }
+            else
+            {
+                existEmployee.ImgPath = vm.ImgPath;
+            }
+
+                _context.SaveChangesAsync();
+      
+
+            return RedirectToAction("Index");
         }
         [HttpPost]
-        public async Task<IActionResult> Delete(int id)
+        public IActionResult Delete(int id)
         {
-            var employee = await _context.Employees.FindAsync(id);
-            if (employee == null) return NotFound();
+            Employee employee = _context.Employees.FirstOrDefault(e=>e.Id==id);
+           
 
             _context.Employees.Remove(employee);
 
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            _context.SaveChanges();
+            return RedirectToAction("Index");
         }
 
     }

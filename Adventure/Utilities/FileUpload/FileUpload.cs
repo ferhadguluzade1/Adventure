@@ -4,17 +4,20 @@
     {
         public static async Task<string> SaveImage(this IFormFile file, IWebHostEnvironment env, string path)
         {
-            string fileName = Guid.NewGuid() + Path.GetExtension(file.FileName);
-            string fullPath = Path.Combine(env.WebRootPath, path);
 
-            if (!Directory.Exists(fullPath))
+            if (!Directory.Exists(path))
             {
-                Directory.CreateDirectory(fullPath);
+                Directory.CreateDirectory(path);
             }
 
-            using FileStream stream = new(Path.Combine(fullPath, fileName), FileMode.Create);
+            string fileName = Guid.NewGuid() + "_" + file.FileName;
+            string fullPath = Path.Combine(env.WebRootPath, path, fileName);
 
-            await file.CopyToAsync(stream);
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
             return fileName;
         }
     }

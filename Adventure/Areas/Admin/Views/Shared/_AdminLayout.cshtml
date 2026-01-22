@@ -104,13 +104,11 @@
                 <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapsePages"
                    aria-expanded="true" aria-controls="collapsePages">
                     <i class="fas fa-fw fa-folder"></i>
-                    <span>Pages</span>
+                    <span>Tables Management</span>
                 </a>
                 <div id="collapsePages" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
                     <div class="bg-white py-2 collapse-inner rounded">
-                        <h6 class="collapse-header">Login Screens:</h6>
-                        <a class="collapse-item" href="~/Admin/login.html">Login</a>
-                        <a class="collapse-item" href="~/Admin/register.html">Register</a>
+                        <a asp-action="Index" asp-controller="Employee">Employee</a>
                     </div>
                 </div>
             </li>
